@@ -18,18 +18,23 @@ Record repository state, existing code, dependencies, tools, environment files, 
 
 - Project directory began empty; only the project documents and foundation files now exist.
 - Detected: Flutter 3.47.9, Dart 3.13.7, Android SDK 36, Java 25, Node.js v22.23.1, npm 10.9.8, Docker 29.8.1, PostgreSQL client 16.15. `flutter doctor -v` reported no issues.
-- Standard Android and iOS project scaffolding has been generated with Flutter. Flutter package resolution succeeded. UI analysis and the navigation widget test passed. An Android arm64 debug APK built successfully. No Android device/emulator is connected for a live launch check; iOS build verification is unavailable on this Linux environment.
+- Standard Android and iOS project scaffolding has been generated with Flutter. Flutter package resolution succeeded. UI analysis and widget tests passed. An Android arm64 debug APK built successfully. No Android device/emulator is connected for a live launch check; iOS build verification is unavailable on this Linux environment.
 - No Stitch asset export or existing app dependencies were found in the initially empty project directory; no Stitch inspection is claimed.
-- Docker PostgreSQL is healthy on host port 5433 because port 5432 is already occupied. Prisma validation and generation passed. API build, database connection, health endpoint, and Swagger were verified in the earlier foundation work.
-- Android build verification is complete for the arm64 debug target. Live-device smoke checks remain outstanding because no Android device/emulator is connected. Backend feature endpoints and authentication remain Phase 2+ scope.
+- Docker PostgreSQL is healthy on host port 5433. Compose is invoked with project name `ethiofin` to reuse its existing named volume. Prisma validation/generation, API build, database connection, health endpoint, and Swagger were verified.
+- Flutter uses Material 3, Riverpod, GoRouter, Dio, secure token storage, session restoration, protected routes, authentication screens, and workspace switching/creation. Debug Android cleartext HTTP is enabled only for local development.
+- No Stitch asset export was present; no exact visual match is claimed. Live-device smoke checks remain outstanding because no Android device/emulator is connected.
 
-## Phase 1 acceptance
+## Phase 1 acceptance — complete
 
 Flutter and NestJS start, API docs load, PostgreSQL is reachable, Prisma connects, configuration is documented, and no secret is committed. UI navigation/theme scaffolding is available. No financial feature is claimed complete in this phase.
 
-## Phase 2 — Identity and workspaces
+## Phase 2 — Identity and workspaces — complete
 
-Implement schema/migrations/seed, password authentication, token rotation and revocation, profile, personal/business workspaces, membership and centralized authorization. Add Flutter auth/session restoration and protected routing. Test authentication, tenant isolation, and role policy.
+Implemented Prisma migrations for User, Workspace, WorkspaceMember, Invitation, and RefreshToken; an opt-in Argon2id local seed; email/password registration and login; short-lived access tokens; hashed, rotating refresh tokens with replay rejection and revocation; logout; profile; password change; personal/business workspace create/list/read/update; membership listing, invitations/acceptance, role updates, and removal; and centralized role permissions. Flutter supports secure token persistence, auth restoration, login/register/logout, protected routing, session-expiry handling, workspace selection/creation, and member invitation/role/removal screens. Integration checks verify workspace isolation, token rotation/revocation, password changes, invitation acceptance/reuse rejection, role updates, and member removal.
+
+Role policy: OWNER has all current workspace permissions; MANAGER may read/update workspace, read members, read/write financial data and read reports; CASHIER may read workspace and read/write financial data; ACCOUNTANT may read workspace/members, read/write financial data and read reports; VIEWER may read workspace, members, financial data and reports. Only OWNER can currently invite, change roles, or remove members. Ownership cannot be assigned by invitation, changed, or removed through member administration.
+
+Implemented endpoints: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`; `GET /auth/me`; `GET/POST /workspaces`; `GET/PATCH /workspaces/:workspaceId`; `GET /workspaces/:workspaceId/members`; `POST /workspaces/:workspaceId/invitations`; `PATCH/DELETE /workspaces/:workspaceId/members/:memberId`; `POST /invitations/accept`. Invitation tokens are random, single-use, expire after seven days, and only their hashes are persisted. No email delivery integration exists yet; an owner shares the one-time token out of band.
 
 ## Phase 3 — Accounts and ledger
 
@@ -45,7 +50,7 @@ Implement budget progress, planning-only savings goals, server-side reports and 
 
 ## Phase 6 — Settings and activity
 
-Implement profile/workspace/member administration, invitations and permissions, in-app notification state, activity logs, password/security settings, and locale/date/currency preferences.
+Implement profile/workspace settings, invitation delivery and management (revoke/list), in-app notification state, activity logs, password/security settings, and locale/date/currency preferences.
 
 ## Phase 7 — QA and release preparation
 

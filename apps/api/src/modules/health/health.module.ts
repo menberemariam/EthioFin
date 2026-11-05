@@ -1,13 +1,13 @@
-import { Controller, Get, Module } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Module } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
 
-@ApiTags('health')
-@Controller('health')
+@ApiTags("health")
+@Controller("health")
 class HealthController {
   @Get()
-  @ApiOperation({ summary: 'Check that the API process is responding' })
+  @ApiOperation({ summary: "Check that the API process is responding" })
   check(): { status: string } {
-    return { status: 'ok' };
+    return { status: "ok" };
   }
 }
 

@@ -16,7 +16,7 @@ PostgreSQL is the durable source of truth. Use UUID identifiers, explicit foreig
 - `Budget`, `BudgetCategory`, `SavingsGoal`
 - `Notification`, `ActivityLog`
 
-The schema will be refined before Phase 2. Every workspace-owned entity must be queried through a workspace authorization check. Consider composite foreign keys or service-level constraints where they strengthen tenant isolation.
+Phase 2 migrations currently implement `User`, `Workspace`, `WorkspaceMember`, `Invitation`, and `RefreshToken`. Workspace types are PERSONAL/BUSINESS; membership roles are OWNER/MANAGER/CASHIER/ACCOUNTANT/VIEWER. A unique nullable `personalOwnerId` enforces one personal workspace per user. Refresh and invitation raw tokens are never persisted. Invitation records are single-use and expire; accepted/revoked state is retained. Remaining financial entities are introduced in subsequent phases. Every workspace-owned entity must be queried through a workspace authorization check. Consider composite foreign keys or service-level constraints where they strengthen tenant isolation.
 
 ## Monetary and ledger representation
 

@@ -7,4 +7,97 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Product models are introduced with Phase 2 migrations. Money must use Decimal.
+enum WorkspaceType {
+  PERSONAL
+  BUSINESS
+}
+
+enum MembershipRole {
+  OWNER
+  MANAGER
+  CASHIER
+  ACCOUNTANT
+  VIEWER
+}
+
+model User {
+  id                String            @id @default(uuid()) @db.Uuid
+  email             String            @unique @db.VarChar(320)
+  displayName       String            @db.VarChar(120)
+  passwordHash      String            @db.VarChar(255)
+  memberships       WorkspaceMember[]
+  createdWorkspaces Workspace[]       @relation("WorkspaceCreator")
+  personalWorkspace Workspace?        @relation("PersonalWorkspaceOwner")
+  refreshTokens     RefreshToken[]
+  sentInvitations   Invitation[]      @relation("InvitationInviter")
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+model Workspace {
+  id              String            @id @default(uuid()) @db.Uuid
+  name            String            @db.VarChar(120)
+  type            WorkspaceType
+  currency        String            @default("ETB") @db.Char(3)
+  timezone        String            @default("Africa/Addis_Ababa") @db.VarChar(64)
+  createdById     String            @db.Uuid
+  personalOwnerId String?           @unique @db.Uuid
+  createdBy       User              @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  personalOwner   User?             @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  members         WorkspaceMember[]
+  invitations     Invitation[]
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([createdById, createdAt])
+  @@index([type, createdAt])
+}
+
+model WorkspaceMember {
+  id          String         @id @default(uuid()) @db.Uuid
+  workspaceId String         @db.Uuid
+  userId      String         @db.Uuid
+  role        MembershipRole @default(VIEWER)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, createdAt])
+  @@index([workspaceId, role])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Invitation {
+  id          String         @id @default(uuid()) @db.Uuid
+  workspaceId String         @db.Uuid
+  email       String         @db.VarChar(320)
+  role        MembershipRole
+  tokenHash   String         @unique @db.Char(64)
+  expiresAt   DateTime       @db.Timestamptz(3)
+  acceptedAt  DateTime?      @db.Timestamptz(3)
+  revokedAt   DateTime?      @db.Timestamptz(3)
+  invitedById String         @db.Uuid
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy   User           @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, email, revokedAt])
+  @@index([expiresAt])
+}

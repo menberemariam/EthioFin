@@ -38,7 +38,7 @@ Each backend module owns its controller, service, DTOs, and tests. Controllers s
 
 ## Authorization approach
 
-Roles are OWNER, MANAGER, CASHIER, ACCOUNTANT, and VIEWER. A centralized policy maps roles to actions. Each service scopes data access by both record/workspace and authenticated membership; client-supplied IDs are not proof of access. A detailed permission matrix is to be finalized before the workspace and financial modules are implemented.
+Roles are OWNER, MANAGER, CASHIER, ACCOUNTANT, and VIEWER. A centralized policy in `apps/api/src/modules/workspaces/permissions.ts` maps roles to `workspace.read`, `workspace.update`, `members.read`, `members.manage`, `financial.read`, `financial.write`, and `reports.read`. Every implemented workspace operation checks active membership and its required permission. Client-supplied IDs are not proof of access. Membership invitations and role changes remain future Phase 6 scope.
 
 ## Planned Flutter feature boundaries
 

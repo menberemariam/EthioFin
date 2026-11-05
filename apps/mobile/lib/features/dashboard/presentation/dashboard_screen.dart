@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/theme/ethiofin_theme.dart';
+import '../../../shared/widgets/ethiofin_app_bar.dart';
 import '../../../shared/widgets/empty_state_panel.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -9,8 +10,8 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(
+      appBar: const EthioFinAppBar(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('EthioFin', style: TextStyle(fontWeight: FontWeight.w700)),

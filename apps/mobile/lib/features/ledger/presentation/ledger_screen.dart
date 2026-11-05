@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/ethiofin_app_bar.dart';
 import '../../../shared/widgets/empty_state_panel.dart';
 
 class LedgerScreen extends StatelessWidget {
@@ -6,7 +7,7 @@ class LedgerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Ledger')),
+        appBar: const EthioFinAppBar(title: Text('Ledger')),
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [

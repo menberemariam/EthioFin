@@ -1,4 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final secureTokenStorageProvider = Provider<SecureTokenStorage>(
+  (ref) => const SecureTokenStorage(FlutterSecureStorage()),
+);
 
 class SecureTokenStorage {
   const SecureTokenStorage(this._storage);

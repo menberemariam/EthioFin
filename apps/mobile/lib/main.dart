@@ -7,16 +7,16 @@ void main() {
   runApp(const ProviderScope(child: EthioFinApp()));
 }
 
-class EthioFinApp extends StatelessWidget {
+class EthioFinApp extends ConsumerWidget {
   const EthioFinApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'EthioFin',
       debugShowCheckedModeBanner: false,
       theme: EthioFinTheme.light,
-      routerConfig: appRouter,
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }
