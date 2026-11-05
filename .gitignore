@@ -1,0 +1,32 @@
+# Secrets / local environment
+.env
+.env.*
+!.env.example
+
+# Node / NestJS
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+**/.gradle/
+**/captures/
+**/Generated.xcconfig
+**/flutter_export_environment.sh
+**/Runner/GeneratedPluginRegistrant.swift
+ios/Pods/
+android/local.properties
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.swp
