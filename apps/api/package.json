@@ -14,6 +14,7 @@
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:integration:auth": "node test/auth-workspaces.integration.mjs",
+    "test:integration:ledger": "node test/ledger.integration.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:studio": "prisma studio"

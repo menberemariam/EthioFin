@@ -36,11 +36,11 @@ Role policy: OWNER has all current workspace permissions; MANAGER may read/updat
 
 Implemented endpoints: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`; `GET /auth/me`; `GET/POST /workspaces`; `GET/PATCH /workspaces/:workspaceId`; `GET /workspaces/:workspaceId/members`; `POST /workspaces/:workspaceId/invitations`; `PATCH/DELETE /workspaces/:workspaceId/members/:memberId`; `POST /invitations/accept`. Invitation tokens are random, single-use, expire after seven days, and only their hashes are persisted. No email delivery integration exists yet; an owner shares the one-time token out of band.
 
-## Phase 3 — Accounts and ledger
+## Phase 3 — Accounts and ledger — complete
 
-Implement accounts, opening balances, categories, income, expense, transfers, history, filtering, edits/reversals, and mobile flows. Verify atomic transfer behavior and summary semantics.
+Implemented financial accounts with opening ledger entries, starter and workspace categories, income/expense posting, internal transfers, transaction history/search/filters, metadata revisions, reversals, and currency-separated summaries. Flutter Overview, Accounts, Account Details, Ledger, entry, and transaction detail flows use the API. Balances derive from decimal-safe account entries; transfer writes lock both account rows; account and posting creation use idempotency keys. API integration coverage verifies retries, category validation, account isolation, transfers, reversals, correction history, balances, and that USD and ETB summaries remain distinct. Builds, analyzers, widget tests, API unit tests, and ledger integration checks were executed successfully. Full proof for financial work needs additional concurrency/load and device testing in the QA phase.
 
-## Phase 4 — Business credit workflows
+## Next — Phase 4 — Business credit workflows
 
 Implement customers, suppliers, credit sales, receivables, obligations, payments, due dates, overdue views, histories, and mobile flows. Verify sample balances and no double-counting.
 

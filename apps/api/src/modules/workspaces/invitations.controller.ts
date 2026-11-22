@@ -14,7 +14,10 @@ export class InvitationsController {
   constructor(private readonly workspaces: WorkspacesService) {}
 
   @Post("accept")
-  accept(@CurrentUser() user: AuthenticatedUser, @Body() dto: AcceptInvitationDto) {
+  accept(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: AcceptInvitationDto,
+  ) {
     return this.workspaces.acceptInvitation(user, dto);
   }
 }

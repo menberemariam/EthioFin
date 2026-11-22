@@ -20,36 +20,65 @@ enum MembershipRole {
   VIEWER
 }
 
+enum AccountType {
+  BANK
+  MOBILE_MONEY
+  CASH
+}
+
+enum TransactionType {
+  OPENING_BALANCE
+  INCOME
+  EXPENSE
+  TRANSFER
+  REVERSAL
+}
+
+enum TransactionCategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum EntryDirection {
+  INFLOW
+  OUTFLOW
+}
+
 model User {
-  id                String            @id @default(uuid()) @db.Uuid
-  email             String            @unique @db.VarChar(320)
-  displayName       String            @db.VarChar(120)
-  passwordHash      String            @db.VarChar(255)
-  memberships       WorkspaceMember[]
-  createdWorkspaces Workspace[]       @relation("WorkspaceCreator")
-  personalWorkspace Workspace?        @relation("PersonalWorkspaceOwner")
-  refreshTokens     RefreshToken[]
-  sentInvitations   Invitation[]      @relation("InvitationInviter")
-  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+  id                   String                @id @default(uuid()) @db.Uuid
+  email                String                @unique @db.VarChar(320)
+  displayName          String                @db.VarChar(120)
+  passwordHash         String                @db.VarChar(255)
+  memberships          WorkspaceMember[]
+  createdWorkspaces    Workspace[]           @relation("WorkspaceCreator")
+  personalWorkspace    Workspace?            @relation("PersonalWorkspaceOwner")
+  refreshTokens        RefreshToken[]
+  sentInvitations      Invitation[]          @relation("InvitationInviter")
+  createdTransactions  Transaction[]         @relation("TransactionCreator")
+  transactionRevisions TransactionRevision[]
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
   @@index([createdAt])
 }
 
 model Workspace {
-  id              String            @id @default(uuid()) @db.Uuid
-  name            String            @db.VarChar(120)
+  id              String                @id @default(uuid()) @db.Uuid
+  name            String                @db.VarChar(120)
   type            WorkspaceType
-  currency        String            @default("ETB") @db.Char(3)
-  timezone        String            @default("Africa/Addis_Ababa") @db.VarChar(64)
-  createdById     String            @db.Uuid
-  personalOwnerId String?           @unique @db.Uuid
-  createdBy       User              @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  personalOwner   User?             @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  currency        String                @default("ETB") @db.Char(3)
+  timezone        String                @default("Africa/Addis_Ababa") @db.VarChar(64)
+  createdById     String                @db.Uuid
+  personalOwnerId String?               @unique @db.Uuid
+  createdBy       User                  @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  personalOwner   User?                 @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
   members         WorkspaceMember[]
   invitations     Invitation[]
-  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  accounts        FinancialAccount[]
+  categories      TransactionCategory[]
+  transactions    Transaction[]
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @db.Timestamptz(3)
 
   @@index([createdById, createdAt])
   @@index([type, createdAt])
@@ -100,4 +129,114 @@ model Invitation {
 
   @@index([workspaceId, email, revokedAt])
   @@index([expiresAt])
+}
+
+model FinancialAccount {
+  id                String         @id @default(uuid()) @db.Uuid
+  workspaceId       String         @db.Uuid
+  type              AccountType
+  name              String         @db.VarChar(120)
+  currency          String         @default("ETB") @db.Char(3)
+  institution       String?        @db.VarChar(120)
+  createRequestKey  String         @db.VarChar(100)
+  createRequestHash String         @db.Char(64)
+  balanceVersion    Int            @default(0)
+  archivedAt        DateTime?      @db.Timestamptz(3)
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accountEntries    AccountEntry[]
+  transactions      Transaction[]  @relation("TransactionAccount")
+  sourceTransfers   Transaction[]  @relation("TransferSource")
+  targetTransfers   Transaction[]  @relation("TransferDestination")
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, createRequestKey])
+  @@index([workspaceId, archivedAt, createdAt])
+  @@index([workspaceId, currency])
+}
+
+model TransactionCategory {
+  id           String                  @id @default(uuid()) @db.Uuid
+  workspaceId  String?                 @db.Uuid
+  kind         TransactionCategoryKind
+  name         String                  @db.VarChar(80)
+  isSystem     Boolean                 @default(false)
+  archivedAt   DateTime?               @db.Timestamptz(3)
+  workspace    Workspace?              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, kind, name])
+  @@index([kind, archivedAt, name])
+  @@index([workspaceId, kind, archivedAt])
+}
+
+model Transaction {
+  id                   String                @id @default(uuid()) @db.Uuid
+  workspaceId          String                @db.Uuid
+  type                 TransactionType
+  amount               Decimal               @db.Decimal(18, 2)
+  currency             String                @db.Char(3)
+  description          String?               @db.VarChar(500)
+  reference            String?               @db.VarChar(100)
+  occurredAt           DateTime              @db.Timestamptz(3)
+  idempotencyKey       String                @db.VarChar(100)
+  requestHash          String                @db.Char(64)
+  accountId            String?               @db.Uuid
+  sourceAccountId      String?               @db.Uuid
+  destinationAccountId String?               @db.Uuid
+  categoryId           String?               @db.Uuid
+  reversalOfId         String?               @unique @db.Uuid
+  reversalReason       String?               @db.VarChar(300)
+  createdById          String                @db.Uuid
+  workspace            Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy            User                  @relation("TransactionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  account              FinancialAccount?     @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  sourceAccount        FinancialAccount?     @relation("TransferSource", fields: [sourceAccountId], references: [id], onDelete: Restrict)
+  destinationAccount   FinancialAccount?     @relation("TransferDestination", fields: [destinationAccountId], references: [id], onDelete: Restrict)
+  category             TransactionCategory?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  reversalOf           Transaction?          @relation("TransactionReversals", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversedBy           Transaction?          @relation("TransactionReversals")
+  entries              AccountEntry[]
+  revisions            TransactionRevision[]
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, occurredAt, id])
+  @@index([workspaceId, type, occurredAt])
+  @@index([accountId, occurredAt])
+  @@index([sourceAccountId, occurredAt])
+  @@index([destinationAccountId, occurredAt])
+  @@index([categoryId, occurredAt])
+}
+
+model AccountEntry {
+  id            String           @id @default(uuid()) @db.Uuid
+  transactionId String           @db.Uuid
+  accountId     String           @db.Uuid
+  direction     EntryDirection
+  amount        Decimal          @db.Decimal(18, 2)
+  transaction   Transaction      @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account       FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([transactionId, accountId])
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+}
+
+model TransactionRevision {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @db.Uuid
+  changedById   String      @db.Uuid
+  before        Json
+  after         Json
+  reason        String      @db.VarChar(300)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  changedBy     User        @relation(fields: [changedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([transactionId, createdAt])
 }

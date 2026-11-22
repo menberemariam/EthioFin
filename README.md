@@ -4,7 +4,7 @@ EthioFin is an Android-first personal finance and small-business bookkeeping app
 
 ## Repository status
 
-The project directory was empty at kickoff. Phases 0–2 are implemented; see the roadmap for verified scope and remaining limitations.
+The project directory was empty at kickoff. Phases 0–3 are implemented; see the roadmap for verified scope and remaining limitations.
 
 ## Planned structure
 
@@ -24,7 +24,8 @@ docs/
 - Phase 0: repository assessment and project documentation
 - Phase 1: Flutter/NestJS/PostgreSQL foundation
 - Phase 2: authentication, rotating refresh tokens, workspaces, invitations, and role administration
-- Later phases: core ledger; credit management; budgets/reports; administration/security; QA and release preparation
+- Phase 3: financial accounts, categories, income, expenses, transfers, transaction history/corrections, and currency-separated summaries
+- Next: Phase 4 credit management, followed by budgets/reports; administration/security; QA and release preparation
 
 See [the implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md) for phase scope and acceptance criteria.
 
@@ -34,7 +35,7 @@ Local PostgreSQL is configured through `infrastructure/docker-compose.yml` on ho
 
 ## Tool prerequisites
 
-Verified in the current environment: Flutter 3.47.9, Dart 3.13.7, Android SDK 36, Java 25, Node.js 22, npm 10, Docker 29, and PostgreSQL client 16. `flutter doctor -v` reports no issues. Flutter analysis, widget tests, API build/unit tests, and auth/workspace API integration checks pass. An arm64 debug APK has built at `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`. No Android device or emulator is connected, so live-device launch has not been checked. iOS project files are scaffolded, but an iOS build requires macOS/Xcode.
+Verified in the current environment: Flutter 3.47.9, Dart 3.13.7, Android SDK 36, Java 25, Node.js 22, npm 10, Docker 29, and PostgreSQL client 16. `flutter doctor -v` reports no issues. Flutter analysis/widget tests, API build/unit tests, auth/workspace checks, and ledger integration checks pass. The ledger integration suite verifies ETB/USD separation and reversals. Android arm64 debug build is verified when stated in the Phase 3 report below. No Android device or emulator is connected, so live-device launch has not been checked. iOS project files are scaffolded, but an iOS build requires macOS/Xcode.
 
 ## Start the API and database
 
@@ -60,3 +61,7 @@ Swagger is served at `http://localhost:3000/api/docs`; health check at `http://l
 - Receivables and payables are separate from cash balances.
 - Transfers are internal records and are neither income nor expenses.
 - Savings goals are plans; they do not create account deposits.
+
+## Current ledger scope
+
+Accounts and cash-basis income/expense/transfer recording are implemented. Account balances are derived from signed entries. Metadata corrections have revision history; financial corrections use reversals. Customer/supplier credit workflows and formal accrual or profit-and-loss reporting are planned for later phases and are not represented by the current summary.

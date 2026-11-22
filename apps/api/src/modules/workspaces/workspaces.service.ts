@@ -141,10 +141,17 @@ export class WorkspacesService {
       throw new BadRequestException("Workspace ownership cannot be invited");
     }
     const email = dto.email.trim().toLowerCase();
-    const existingUser = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
-    if (existingUser && await this.prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId: existingUser.id } }, select: { id: true },
-    })) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    if (
+      existingUser &&
+      (await this.prisma.workspaceMember.findUnique({
+        where: { workspaceId_userId: { workspaceId, userId: existingUser.id } },
+        select: { id: true },
+      }))
+    ) {
       throw new ConflictException("This user is already a workspace member");
     }
     const token = randomBytes(32).toString("base64url");
@@ -156,7 +163,14 @@ export class WorkspacesService {
         data: { revokedAt: new Date() },
       });
       await tx.invitation.create({
-        data: { workspaceId, email, role: dto.role, tokenHash, expiresAt, invitedById: user.id },
+        data: {
+          workspaceId,
+          email,
+          role: dto.role,
+          tokenHash,
+          expiresAt,
+          invitedById: user.id,
+        },
       });
     });
     // Delivery is intentionally left to the future email provider; the owner can securely share this one-time token.
@@ -167,18 +181,44 @@ export class WorkspacesService {
     const tokenHash = createHash("sha256").update(dto.token).digest("hex");
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
-      const invitation = await tx.invitation.findUnique({ where: { tokenHash } });
-      if (!invitation || invitation.email !== user.email.toLowerCase() || invitation.revokedAt || invitation.acceptedAt || invitation.expiresAt <= now) {
-        throw new NotFoundException("Invitation is invalid, expired, or addressed to another account");
+      const invitation = await tx.invitation.findUnique({
+        where: { tokenHash },
+      });
+      if (
+        !invitation ||
+        invitation.email !== user.email.toLowerCase() ||
+        invitation.revokedAt ||
+        invitation.acceptedAt ||
+        invitation.expiresAt <= now
+      ) {
+        throw new NotFoundException(
+          "Invitation is invalid, expired, or addressed to another account",
+        );
       }
       const accepted = await tx.invitation.updateMany({
-        where: { id: invitation.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        where: {
+          id: invitation.id,
+          acceptedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
         data: { acceptedAt: now },
       });
-      if (accepted.count !== 1) throw new ConflictException("Invitation has already been used");
+      if (accepted.count !== 1)
+        throw new ConflictException("Invitation has already been used");
       const member = await tx.workspaceMember.create({
-        data: { workspaceId: invitation.workspaceId, userId: user.id, role: invitation.role },
-        select: { id: true, workspaceId: true, userId: true, role: true, createdAt: true },
+        data: {
+          workspaceId: invitation.workspaceId,
+          userId: user.id,
+          role: invitation.role,
+        },
+        select: {
+          id: true,
+          workspaceId: true,
+          userId: true,
+          role: true,
+          createdAt: true,
+        },
       });
       return member;
     });
@@ -191,20 +231,39 @@ export class WorkspacesService {
     dto: UpdateMemberRoleDto,
   ) {
     await this.access.requirePermission(workspaceId, user.id, "members.manage");
-    const member = await this.prisma.workspaceMember.findFirst({ where: { id: memberId, workspaceId } });
+    const member = await this.prisma.workspaceMember.findFirst({
+      where: { id: memberId, workspaceId },
+    });
     if (!member) throw new NotFoundException("Workspace member not found");
-    if (member.role === MembershipRole.OWNER || dto.role === MembershipRole.OWNER) {
-      throw new BadRequestException("Workspace ownership cannot be reassigned here");
+    if (
+      member.role === MembershipRole.OWNER ||
+      dto.role === MembershipRole.OWNER
+    ) {
+      throw new BadRequestException(
+        "Workspace ownership cannot be reassigned here",
+      );
     }
     return this.prisma.workspaceMember.update({
-      where: { id: memberId }, data: { role: dto.role },
-      select: { id: true, role: true, createdAt: true, user: { select: { id: true, email: true, displayName: true } } },
+      where: { id: memberId },
+      data: { role: dto.role },
+      select: {
+        id: true,
+        role: true,
+        createdAt: true,
+        user: { select: { id: true, email: true, displayName: true } },
+      },
     });
   }
 
-  async removeMember(workspaceId: string, memberId: string, user: AuthenticatedUser) {
+  async removeMember(
+    workspaceId: string,
+    memberId: string,
+    user: AuthenticatedUser,
+  ) {
     await this.access.requirePermission(workspaceId, user.id, "members.manage");
-    const member = await this.prisma.workspaceMember.findFirst({ where: { id: memberId, workspaceId } });
+    const member = await this.prisma.workspaceMember.findFirst({
+      where: { id: memberId, workspaceId },
+    });
     if (!member) throw new NotFoundException("Workspace member not found");
     if (member.role === MembershipRole.OWNER) {
       throw new BadRequestException("The workspace owner cannot be removed");

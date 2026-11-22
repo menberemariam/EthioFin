@@ -7,6 +7,7 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_form_screen.dart';
 import '../features/auth/presentation/session_restore_error_screen.dart';
 import '../features/accounts/presentation/accounts_screen.dart';
+import '../features/accounts/presentation/account_details_screen.dart';
 import '../features/credit/presentation/credit_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/ledger/presentation/ledger_screen.dart';
@@ -69,6 +70,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               path: '/overview', builder: (_, __) => const DashboardScreen()),
           GoRoute(
               path: '/accounts', builder: (_, __) => const AccountsScreen()),
+          GoRoute(
+            path: '/accounts/:accountId',
+            builder: (_, state) => AccountDetailsScreen(
+              accountId: state.pathParameters['accountId']!,
+            ),
+          ),
           GoRoute(path: '/ledger', builder: (_, __) => const LedgerScreen()),
           GoRoute(path: '/credit', builder: (_, __) => const CreditScreen()),
           GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),

@@ -25,15 +25,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Overview'), findsWidgets);
-    expect(find.text('No accounts yet'), findsOneWidget);
+    expect(find.text('Choose a workspace'), findsOneWidget);
 
     await tester.tap(find.text('Accounts').last);
     await tester.pumpAndSettle();
-    expect(find.text('No accounts to show'), findsOneWidget);
+    expect(find.text('Choose a workspace'), findsOneWidget);
 
     await tester.tap(find.text('Ledger').last);
     await tester.pumpAndSettle();
-    expect(find.text('No transactions yet'), findsOneWidget);
+    expect(find.text('Choose a workspace'), findsOneWidget);
 
     await tester.tap(find.text('Credit').last);
     await tester.pumpAndSettle();

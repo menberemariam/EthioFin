@@ -33,4 +33,30 @@ Protected routes derive the user identity from validated credentials. Every work
 
 Transfers, customer receipts, and supplier payments are explicit operations with validated account and obligation references. They execute atomically and return authoritative post-operation balances/outstanding amounts. Transfers are not income/expense; customer repayment does not recognize revenue a second time; payable settlement does not repeat the original expense.
 
-Implemented in Phase 2: auth registration/login/refresh/logout/password change/profile; workspace list/create/read/update; member listing, invitation creation/acceptance, role update, and removal. Invitation creation returns a one-time, seven-day token for out-of-band sharing; only its hash is stored. There is no email delivery integration. DTOs are validated with a global whitelist and reject unknown properties. Access-protected endpoints use bearer JWTs. Refresh tokens are rotated and only SHA-256 token hashes are stored. Swagger is available at `/api/docs` in development. Account, ledger, credit, and report endpoint schemas remain planned, not implemented.
+Implemented: auth registration/login/refresh/logout/password change/profile; workspace list/create/read/update; member listing, invitation creation/acceptance, role update, and removal; financial account create/list/read/update/archive; workspace category list/create/update/archive; income and expense posting; internal transfers; transaction list/detail; metadata correction with revision history; transaction reversal; and a currency-separated period summary. Invitation creation returns a one-time, seven-day token for out-of-band sharing; only its hash is stored. There is no email delivery integration. DTOs are validated with a global whitelist and reject unknown properties. Access-protected endpoints use bearer JWTs. Refresh tokens are rotated and only SHA-256 token hashes are stored. Swagger is available at `/api/docs` in development.
+
+### Accounts and ledger routes
+
+All routes are under `/api/v1`; workspace routes require membership and the matching `financial.read` or `financial.write` permission. Account creation, income, expense, transfer, and reversal require an `Idempotency-Key` header.
+
+| Method and route | Behavior |
+| --- | --- |
+| `GET /workspaces/:workspaceId/accounts` | Active account list, authoritative balances, and recorded totals by currency (archived accounts are included in totals) |
+| `POST /workspaces/:workspaceId/accounts` | Create account and post its opening balance as a ledger entry |
+| `GET /workspaces/:workspaceId/accounts/:accountId` | Account details and current recorded balance |
+| `PATCH /workspaces/:workspaceId/accounts/:accountId` | Update account metadata |
+| `POST /workspaces/:workspaceId/accounts/:accountId/archive` | Archive account while retaining history and balance |
+| `GET /workspaces/:workspaceId/categories?kind=INCOME%7CEXPENSE` | Shared system and workspace categories |
+| `POST /workspaces/:workspaceId/categories` | Create workspace category |
+| `PATCH /workspaces/:workspaceId/categories/:categoryId` | Update workspace category |
+| `POST /workspaces/:workspaceId/categories/:categoryId/archive` | Archive workspace category |
+| `GET /workspaces/:workspaceId/transactions` | Paginated search and type/account/category/date-filtered history |
+| `POST /workspaces/:workspaceId/transactions/income` | Post income and account inflow |
+| `POST /workspaces/:workspaceId/transactions/expense` | Post expense and account outflow |
+| `POST /workspaces/:workspaceId/transactions/transfers` | Atomically post source outflow and destination inflow |
+| `GET /workspaces/:workspaceId/transactions/summary` | Current recorded balances and period cash income, expense, and net flow by currency |
+| `GET /workspaces/:workspaceId/transactions/:transactionId` | Transaction, account labels, reversal link, and metadata revision history |
+| `PATCH /workspaces/:workspaceId/transactions/:transactionId` | Correct description/reference/category/date with a required reason; does not alter amount or account |
+| `POST /workspaces/:workspaceId/transactions/:transactionId/reverse` | Append a correcting entry and preserve the original transaction |
+
+Credit sales, supplier obligations/payments, budgets, savings goals, and dedicated reports remain future phases.

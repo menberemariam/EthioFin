@@ -5,6 +5,9 @@ import { DatabaseModule } from "./database/database.module";
 import { validateEnvironment } from "./config/env.validation";
 import { AuthModule } from "./modules/auth/auth.module";
 import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
+import { AccountsModule } from "./modules/accounts/accounts.module";
+import { CategoriesModule } from "./modules/categories/categories.module";
+import { TransactionsModule } from "./modules/transactions/transactions.module";
 
 @Module({
   imports: [
@@ -13,6 +16,9 @@ import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
     HealthModule,
     AuthModule,
     WorkspacesModule,
+    AccountsModule,
+    CategoriesModule,
+    TransactionsModule,
   ],
 })
 export class AppModule {}

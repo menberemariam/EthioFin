@@ -20,6 +20,12 @@ A transfer requires distinct source and destination accounts in the same workspa
 
 Use decimal-safe values end-to-end; never use JavaScript or Dart binary floating point for financial arithmetic. Server-side operations are authoritative. Validate positive amounts, currency compatibility, account ownership, remaining receivable/payable, and settlement bounds inside the same transaction. Preserve audit history; transaction correction/reversal policy must avoid silently rewriting financial history.
 
+## Implemented ledger behavior (Phase 3)
+
+Account balance is calculated from signed ledger entries, grouped by currency. Opening balances are ledger transactions. Income increases the selected account and contributes to the period's recorded cash-income summary. Expenses reduce the selected account and contribute to recorded cash-expense summary. These are cash-basis activity totals; they are not yet accrual revenue, profit/loss, or a full cash-flow statement. Transfers create equal opposite entries and are excluded from income/expense summaries. A reversal appends an opposite entry and links to the original; each original can be reversed once. Metadata changes require a reason and write an audit revision, while amount/account correction requires reversal and re-entry. Idempotency keys make account creation and posting retries safe. Summaries are separated by currency; unlike currencies are never added together.
+
+Credit sales, customer receipts, supplier obligations/payments, accrual recognition, and their reports are not implemented yet. Those workflows must follow the rules above when added, including preserving separate cash and outstanding balances.
+
 ## Required test cases
 
 - Credit sale ETB 2,000, initial receipt ETB 800 => receivable ETB 1,200; later receipt ETB 500 => outstanding ETB 700.
