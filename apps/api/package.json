@@ -13,8 +13,10 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:integration": "npm run test:integration:auth && npm run test:integration:ledger && npm run test:integration:credit",
     "test:integration:auth": "node test/auth-workspaces.integration.mjs",
     "test:integration:ledger": "node test/ledger.integration.mjs",
+    "test:integration:credit": "node test/credit.integration.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:studio": "prisma studio"

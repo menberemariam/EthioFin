@@ -35,7 +35,7 @@ Local PostgreSQL is configured through `infrastructure/docker-compose.yml` on ho
 
 ## Tool prerequisites
 
-Verified in the current environment: Flutter 3.47.9, Dart 3.13.7, Android SDK 36, Java 25, Node.js 22, npm 10, Docker 29, and PostgreSQL client 16. `flutter doctor -v` reports no issues. Flutter analysis/widget tests, API build/unit tests, auth/workspace checks, and ledger integration checks pass. The ledger integration suite verifies ETB/USD separation and reversals. Android arm64 debug build is verified when stated in the Phase 3 report below. No Android device or emulator is connected, so live-device launch has not been checked. iOS project files are scaffolded, but an iOS build requires macOS/Xcode.
+Verified in the current environment: Flutter 3.47.9, Dart 3.13.7, Android SDK 36, Java 25, Node.js 22, npm 10, Docker 29, and PostgreSQL client 16. `flutter doctor -v` reports no issues. Flutter analysis/widget tests, API build/unit tests, auth/workspace checks, and ledger integration checks pass. The ledger integration suite verifies ETB/USD separation and reversals. Android arm64 debug build was verified during Phase 3. No Android device or emulator is connected, so live-device launch has not been checked. iOS project files are scaffolded, but an iOS build requires macOS/Xcode.
 
 ## Start the API and database
 

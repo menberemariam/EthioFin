@@ -1,8 +1,9 @@
+import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 
-const baseUrl = process.env.ETHIOFIN_API_URL ?? 'http://127.0.0.1:3001/api/v1';
+const baseUrl = process.env.ETHIOFIN_API_URL ?? 'http://127.0.0.1:3000/api/v1';
 const suffix = randomUUID();
 const email = `phase2-${suffix}@example.test`;
 const otherEmail = `phase2-other-${suffix}@example.test`;

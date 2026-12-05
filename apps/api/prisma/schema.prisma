@@ -32,6 +32,8 @@ enum TransactionType {
   EXPENSE
   TRANSFER
   REVERSAL
+  CUSTOMER_RECEIPT
+  SUPPLIER_PAYMENT
 }
 
 enum TransactionCategoryKind {
@@ -56,6 +58,14 @@ model User {
   sentInvitations      Invitation[]          @relation("InvitationInviter")
   createdTransactions  Transaction[]         @relation("TransactionCreator")
   transactionRevisions TransactionRevision[]
+  createdCustomers     Customer[]            @relation("CustomerCreator")
+  createdSuppliers     Supplier[]            @relation("SupplierCreator")
+  createdReceivables   Receivable[]          @relation("ReceivableCreator")
+  createdPayables      Payable[]             @relation("PayableCreator")
+  receivablePayments   ReceivablePayment[]   @relation("ReceivablePaymentCreator")
+  payablePayments      PayablePayment[]      @relation("PayablePaymentCreator")
+  reversedReceipts     ReceivablePayment[]   @relation("ReceivablePaymentReverser")
+  reversedPayments     PayablePayment[]      @relation("PayablePaymentReverser")
   createdAt            DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -63,22 +73,28 @@ model User {
 }
 
 model Workspace {
-  id              String                @id @default(uuid()) @db.Uuid
-  name            String                @db.VarChar(120)
-  type            WorkspaceType
-  currency        String                @default("ETB") @db.Char(3)
-  timezone        String                @default("Africa/Addis_Ababa") @db.VarChar(64)
-  createdById     String                @db.Uuid
-  personalOwnerId String?               @unique @db.Uuid
-  createdBy       User                  @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  personalOwner   User?                 @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
-  members         WorkspaceMember[]
-  invitations     Invitation[]
-  accounts        FinancialAccount[]
-  categories      TransactionCategory[]
-  transactions    Transaction[]
-  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime              @updatedAt @db.Timestamptz(3)
+  id                 String                @id @default(uuid()) @db.Uuid
+  name               String                @db.VarChar(120)
+  type               WorkspaceType
+  currency           String                @default("ETB") @db.Char(3)
+  timezone           String                @default("Africa/Addis_Ababa") @db.VarChar(64)
+  createdById        String                @db.Uuid
+  personalOwnerId    String?               @unique @db.Uuid
+  createdBy          User                  @relation("WorkspaceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  personalOwner      User?                 @relation("PersonalWorkspaceOwner", fields: [personalOwnerId], references: [id], onDelete: Restrict)
+  members            WorkspaceMember[]
+  invitations        Invitation[]
+  accounts           FinancialAccount[]
+  categories         TransactionCategory[]
+  transactions       Transaction[]
+  customers          Customer[]
+  suppliers          Supplier[]
+  receivables        Receivable[]
+  payables           Payable[]
+  receivablePayments ReceivablePayment[]
+  payablePayments    PayablePayment[]
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @db.Timestamptz(3)
 
   @@index([createdById, createdAt])
   @@index([type, createdAt])
@@ -132,23 +148,25 @@ model Invitation {
 }
 
 model FinancialAccount {
-  id                String         @id @default(uuid()) @db.Uuid
-  workspaceId       String         @db.Uuid
-  type              AccountType
-  name              String         @db.VarChar(120)
-  currency          String         @default("ETB") @db.Char(3)
-  institution       String?        @db.VarChar(120)
-  createRequestKey  String         @db.VarChar(100)
-  createRequestHash String         @db.Char(64)
-  balanceVersion    Int            @default(0)
-  archivedAt        DateTime?      @db.Timestamptz(3)
-  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  accountEntries    AccountEntry[]
-  transactions      Transaction[]  @relation("TransactionAccount")
-  sourceTransfers   Transaction[]  @relation("TransferSource")
-  targetTransfers   Transaction[]  @relation("TransferDestination")
-  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime       @updatedAt @db.Timestamptz(3)
+  id                 String              @id @default(uuid()) @db.Uuid
+  workspaceId        String              @db.Uuid
+  type               AccountType
+  name               String              @db.VarChar(120)
+  currency           String              @default("ETB") @db.Char(3)
+  institution        String?             @db.VarChar(120)
+  createRequestKey   String              @db.VarChar(100)
+  createRequestHash  String              @db.Char(64)
+  balanceVersion     Int                 @default(0)
+  archivedAt         DateTime?           @db.Timestamptz(3)
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accountEntries     AccountEntry[]
+  transactions       Transaction[]       @relation("TransactionAccount")
+  sourceTransfers    Transaction[]       @relation("TransferSource")
+  targetTransfers    Transaction[]       @relation("TransferDestination")
+  receivablePayments ReceivablePayment[] @relation("ReceivablePaymentAccount")
+  payablePayments    PayablePayment[]    @relation("PayablePaymentAccount")
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
 
   @@unique([workspaceId, createRequestKey])
   @@index([workspaceId, archivedAt, createdAt])
@@ -164,6 +182,8 @@ model TransactionCategory {
   archivedAt   DateTime?               @db.Timestamptz(3)
   workspace    Workspace?              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  receivables  Receivable[]
+  payables     Payable[]
   createdAt    DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime                @updatedAt @db.Timestamptz(3)
 
@@ -200,6 +220,10 @@ model Transaction {
   reversedBy           Transaction?          @relation("TransactionReversals")
   entries              AccountEntry[]
   revisions            TransactionRevision[]
+  receivablePayment    ReceivablePayment?    @relation("ReceivablePaymentTransaction")
+  receivableReversal   ReceivablePayment?    @relation("ReceivablePaymentReversalTransaction")
+  payablePayment       PayablePayment?       @relation("PayablePaymentTransaction")
+  payableReversal      PayablePayment?       @relation("PayablePaymentReversalTransaction")
   createdAt            DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -239,4 +263,164 @@ model TransactionRevision {
   createdAt     DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([transactionId, createdAt])
+}
+
+model Customer {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @db.Uuid
+  name        String       @db.VarChar(120)
+  phone       String?      @db.VarChar(40)
+  email       String?      @db.VarChar(320)
+  notes       String?      @db.VarChar(500)
+  archivedAt  DateTime?    @db.Timestamptz(3)
+  createdById String       @db.Uuid
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User         @relation("CustomerCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  receivables Receivable[]
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([workspaceId, archivedAt, name])
+  @@index([workspaceId, createdAt])
+}
+
+model Supplier {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @db.Uuid
+  name        String    @db.VarChar(120)
+  phone       String?   @db.VarChar(40)
+  email       String?   @db.VarChar(320)
+  notes       String?   @db.VarChar(500)
+  archivedAt  DateTime? @db.Timestamptz(3)
+  createdById String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("SupplierCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  payables    Payable[]
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([workspaceId, archivedAt, name])
+  @@index([workspaceId, createdAt])
+}
+
+model Receivable {
+  id                String               @id @default(uuid()) @db.Uuid
+  workspaceId       String               @db.Uuid
+  customerId        String               @db.Uuid
+  categoryId        String?              @db.Uuid
+  currency          String               @default("ETB") @db.Char(3)
+  amount            Decimal              @db.Decimal(18, 2)
+  amountSettled     Decimal              @default(0) @db.Decimal(18, 2)
+  saleDate          DateTime             @db.Timestamptz(3)
+  dueDate           DateTime?            @db.Timestamptz(3)
+  description       String?              @db.VarChar(500)
+  reference         String?              @db.VarChar(100)
+  createRequestKey  String               @db.VarChar(100)
+  createRequestHash String               @db.Char(64)
+  version           Int                  @default(0)
+  cancelledAt       DateTime?            @db.Timestamptz(3)
+  cancelReason      String?              @db.VarChar(300)
+  createdById       String               @db.Uuid
+  workspace         Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customer          Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  category          TransactionCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy         User                 @relation("ReceivableCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  payments          ReceivablePayment[]
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, createRequestKey])
+  @@index([workspaceId, cancelledAt, dueDate])
+  @@index([workspaceId, customerId, saleDate])
+  @@index([workspaceId, currency, cancelledAt])
+}
+
+model ReceivablePayment {
+  id                    String           @id @default(uuid()) @db.Uuid
+  workspaceId           String           @db.Uuid
+  receivableId          String           @db.Uuid
+  accountId             String           @db.Uuid
+  amount                Decimal          @db.Decimal(18, 2)
+  occurredAt            DateTime         @db.Timestamptz(3)
+  transactionId         String           @unique @db.Uuid
+  idempotencyKey        String           @db.VarChar(100)
+  requestHash           String           @db.Char(64)
+  reversedAt            DateTime?        @db.Timestamptz(3)
+  reversalTransactionId String?          @unique @db.Uuid
+  reversalReason        String?          @db.VarChar(300)
+  createdById           String           @db.Uuid
+  reversedById          String?          @db.Uuid
+  workspace             Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  receivable            Receivable       @relation(fields: [receivableId], references: [id], onDelete: Restrict)
+  account               FinancialAccount @relation("ReceivablePaymentAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  transaction           Transaction      @relation("ReceivablePaymentTransaction", fields: [transactionId], references: [id], onDelete: Restrict)
+  reversalTransaction   Transaction?     @relation("ReceivablePaymentReversalTransaction", fields: [reversalTransactionId], references: [id], onDelete: Restrict)
+  createdBy             User             @relation("ReceivablePaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reversedBy            User?            @relation("ReceivablePaymentReverser", fields: [reversedById], references: [id], onDelete: Restrict)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([receivableId, occurredAt])
+  @@index([workspaceId, occurredAt])
+}
+
+model Payable {
+  id                String               @id @default(uuid()) @db.Uuid
+  workspaceId       String               @db.Uuid
+  supplierId        String               @db.Uuid
+  categoryId        String?              @db.Uuid
+  currency          String               @default("ETB") @db.Char(3)
+  amount            Decimal              @db.Decimal(18, 2)
+  amountSettled     Decimal              @default(0) @db.Decimal(18, 2)
+  obligationDate    DateTime             @db.Timestamptz(3)
+  dueDate           DateTime?            @db.Timestamptz(3)
+  description       String?              @db.VarChar(500)
+  reference         String?              @db.VarChar(100)
+  createRequestKey  String               @db.VarChar(100)
+  createRequestHash String               @db.Char(64)
+  version           Int                  @default(0)
+  cancelledAt       DateTime?            @db.Timestamptz(3)
+  cancelReason      String?              @db.VarChar(300)
+  createdById       String               @db.Uuid
+  workspace         Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  supplier          Supplier             @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  category          TransactionCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy         User                 @relation("PayableCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  payments          PayablePayment[]
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@unique([workspaceId, createRequestKey])
+  @@index([workspaceId, cancelledAt, dueDate])
+  @@index([workspaceId, supplierId, obligationDate])
+  @@index([workspaceId, currency, cancelledAt])
+}
+
+model PayablePayment {
+  id                    String           @id @default(uuid()) @db.Uuid
+  workspaceId           String           @db.Uuid
+  payableId             String           @db.Uuid
+  accountId             String           @db.Uuid
+  amount                Decimal          @db.Decimal(18, 2)
+  occurredAt            DateTime         @db.Timestamptz(3)
+  transactionId         String           @unique @db.Uuid
+  idempotencyKey        String           @db.VarChar(100)
+  requestHash           String           @db.Char(64)
+  reversedAt            DateTime?        @db.Timestamptz(3)
+  reversalTransactionId String?          @unique @db.Uuid
+  reversalReason        String?          @db.VarChar(300)
+  createdById           String           @db.Uuid
+  reversedById          String?          @db.Uuid
+  workspace             Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payable               Payable          @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  account               FinancialAccount @relation("PayablePaymentAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  transaction           Transaction      @relation("PayablePaymentTransaction", fields: [transactionId], references: [id], onDelete: Restrict)
+  reversalTransaction   Transaction?     @relation("PayablePaymentReversalTransaction", fields: [reversalTransactionId], references: [id], onDelete: Restrict)
+  createdBy             User             @relation("PayablePaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reversedBy            User?            @relation("PayablePaymentReverser", fields: [reversedById], references: [id], onDelete: Restrict)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([payableId, occurredAt])
+  @@index([workspaceId, occurredAt])
 }

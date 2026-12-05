@@ -307,6 +307,8 @@ export class TransactionsService {
       if (
         current.type === TransactionType.OPENING_BALANCE ||
         current.type === TransactionType.REVERSAL ||
+        current.type === TransactionType.CUSTOMER_RECEIPT ||
+        current.type === TransactionType.SUPPLIER_PAYMENT ||
         current.reversedBy
       ) {
         throw new BadRequestException(
@@ -385,6 +387,13 @@ export class TransactionsService {
         include: { entries: true, reversedBy: { select: { id: true } } },
       });
       if (!original) throw new NotFoundException("Transaction not found");
+      if (
+        original.type === TransactionType.CUSTOMER_RECEIPT ||
+        original.type === TransactionType.SUPPLIER_PAYMENT
+      )
+        throw new BadRequestException(
+          "Credit payments are reversed from the receivable or payable",
+        );
       if (original.type === TransactionType.REVERSAL || original.reversedBy)
         throw new ConflictException("Transaction has already been reversed");
       await this.lockAccounts(
@@ -448,7 +457,14 @@ export class TransactionsService {
         by: ["type", "currency"],
         where: {
           workspaceId,
-          type: { in: [TransactionType.INCOME, TransactionType.EXPENSE] },
+          type: {
+            in: [
+              TransactionType.INCOME,
+              TransactionType.EXPENSE,
+              TransactionType.CUSTOMER_RECEIPT,
+              TransactionType.SUPPLIER_PAYMENT,
+            ],
+          },
           reversedBy: { is: null },
           ...dateWhere,
         },
@@ -491,16 +507,24 @@ export class TransactionsService {
       );
     const incomeByCurrency = new Map<string, Prisma.Decimal>();
     const expenseByCurrency = new Map<string, Prisma.Decimal>();
+    const creditReceiptsByCurrency = new Map<string, Prisma.Decimal>();
+    const supplierPaymentsByCurrency = new Map<string, Prisma.Decimal>();
     for (const row of amounts) {
       const target =
         row.type === TransactionType.INCOME
           ? incomeByCurrency
-          : expenseByCurrency;
+          : row.type === TransactionType.EXPENSE
+            ? expenseByCurrency
+            : row.type === TransactionType.CUSTOMER_RECEIPT
+              ? creditReceiptsByCurrency
+              : supplierPaymentsByCurrency;
       target.set(row.currency, row._sum.amount ?? new Prisma.Decimal(0));
     }
     const periodCurrencies = new Set([
       ...incomeByCurrency.keys(),
       ...expenseByCurrency.keys(),
+      ...creditReceiptsByCurrency.keys(),
+      ...supplierPaymentsByCurrency.keys(),
     ]);
     return {
       balancesByCurrency: [...totals].map(([currency, amount]) => ({
@@ -516,10 +540,28 @@ export class TransactionsService {
         currency: currency.trim(),
         amount: amount.toFixed(2),
       })),
+      creditReceiptsByCurrency: [...creditReceiptsByCurrency].map(
+        ([currency, amount]) => ({
+          currency: currency.trim(),
+          amount: amount.toFixed(2),
+        }),
+      ),
+      supplierPaymentsByCurrency: [...supplierPaymentsByCurrency].map(
+        ([currency, amount]) => ({
+          currency: currency.trim(),
+          amount: amount.toFixed(2),
+        }),
+      ),
       netCashFlowByCurrency: [...periodCurrencies].map((currency) => ({
         currency: currency.trim(),
         amount: (incomeByCurrency.get(currency) ?? new Prisma.Decimal(0))
+          .plus(
+            creditReceiptsByCurrency.get(currency) ?? new Prisma.Decimal(0),
+          )
           .minus(expenseByCurrency.get(currency) ?? new Prisma.Decimal(0))
+          .minus(
+            supplierPaymentsByCurrency.get(currency) ?? new Prisma.Decimal(0),
+          )
           .toFixed(2),
       })),
       recentTransactions: recent,

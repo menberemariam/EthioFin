@@ -8,6 +8,7 @@ import { WorkspacesModule } from "./modules/workspaces/workspaces.module";
 import { AccountsModule } from "./modules/accounts/accounts.module";
 import { CategoriesModule } from "./modules/categories/categories.module";
 import { TransactionsModule } from "./modules/transactions/transactions.module";
+import { CreditModule } from "./modules/credit/credit.module";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { TransactionsModule } from "./modules/transactions/transactions.module";
     AccountsModule,
     CategoriesModule,
     TransactionsModule,
+    CreditModule,
   ],
 })
 export class AppModule {}
